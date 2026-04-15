@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "シンプルイメージコピー",
+  "version": "1.5.4",
+  "description": "ページの画像を選んでまとめてダウンロード。1枚ずつ保存もできる画像収集 Chrome拡張／ Select and download images from any page as a ZIP. Also saves images one by one.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": "icons/icon48.png",
+    "default_title": "シンプルイメージコピー"
+  },
+  "options_page": "options/options.html",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+  "homepage_url": "https://github.com/KINAppp/simple-image-copy"
+}

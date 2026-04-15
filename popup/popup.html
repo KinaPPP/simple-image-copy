@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>シンプルイメージコピー</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+
+  <!-- Row 1: Header -->
+  <div class="header">
+    <img src="../icons/icon48.png" alt="" class="logo" />
+    <span class="title">シンプルイメージコピー <span class="ver">ver 1.5.4</span></span>
+    <span id="pageTitle" class="page-badge hidden"></span>
+    <button id="optionsBtn" class="icon-btn" title="設定">⚙</button>
+  </div>
+
+  <!-- コンパクト抽出エリア（初期状態・展開後は hidden） -->
+  <div id="compactExtract" class="compact-extract">
+    <button id="extractBtnLarge">🔍 画像を抽出</button>
+    <div class="compact-hint">クリックしてページの画像を検索</div>
+  </div>
+
+  <!-- Row 2: Controls 1行 -->
+  <div class="controls" id="controlsRow">
+    <!-- 左: 抽出 ＋ 全選択 -->
+    <button id="extractBtn" class="btn-main">🔍 画像を抽出</button>
+    <div class="gap-m"></div>
+    <button id="selectAllBtn"   class="btn-sub hidden">全選択</button>
+    <div class="gap-m"></div>
+    <button id="deselectAllBtn" class="btn-sub hidden">全解除</button>
+    <!-- 右寄せ -->
+    <div class="spacer"></div>
+    <div id="formatGroup" class="fmt-group hidden">
+      <button class="fmt-btn active" data-fmt="jpg">JPG</button>
+      <button class="fmt-btn" data-fmt="png">PNG</button>
+      <button class="fmt-btn" data-fmt="original">元の形式</button>
+    </div>
+  </div>
+
+  <!-- Row 3: Status + Download -->
+  <div id="statusRow" class="status-row hidden">
+    <div id="status" class="status-badge"></div>
+    <span id="selectedCount" class="sel-count"></span>
+    <button id="downloadZipBtn" class="btn-main btn-zip" disabled>📦 ZIPでダウンロード</button>
+  </div>
+
+  <!-- Domain blocked warning -->
+  <div id="blockedWarning" class="warning hidden">
+    ⚠ このサイトは設定でブロックされています
+  </div>
+
+  <!-- Images Grid -->
+  <div id="imageContainer" class="image-container hidden">
+    <div id="imageGrid" class="image-grid"></div>
+  </div>
+
+  <!-- Empty state -->
+  <div id="emptyState" class="empty-state hidden">
+    <span class="empty-icon">🖼</span>
+    <p>画像が見つかりませんでした</p>
+    <p class="empty-hint">ページが完全に読み込まれているか確認してください</p>
+  </div>
+
+  <!-- Progress overlay -->
+  <div id="progressOverlay" class="progress-overlay hidden">
+    <div class="progress-box">
+      <div class="progress-title" id="progressTitle">処理中...</div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="progress-label" id="progressLabel">0 / 0</div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

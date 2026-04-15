@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>Image Grabber 設定</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+      background: #f0f0f0;
+      color: #1a1a1a;
+      padding: 32px;
+      max-width: 560px;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 24px;
+      color: #333;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+    }
+
+    .section h2 {
+      font-size: 13px;
+      font-weight: 700;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 6px;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-family: monospace;
+      resize: vertical;
+      background: #f9f9f9;
+    }
+    textarea:focus { outline: none; border-color: #4a8ce0; background: #fff; }
+
+    .row {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+      background: #f9f9f9;
+    }
+    input[type="number"]:focus { outline: none; border-color: #4a8ce0; background: #fff; }
+
+    .save-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    button {
+      padding: 10px 24px;
+      border-radius: 8px;
+      border: none;
+      background: #4a8ce0;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: #3a7bd5; }
+
+    #saveStatus {
+      font-size: 13px;
+      font-weight: 600;
+      color: #28a745;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    #saveStatus.visible { opacity: 1; }
+
+    .check-group { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+    .check-label {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600; color: #333; cursor: pointer;
+    }
+    .check-label input { cursor: pointer; accent-color: #4a8ce0; width: 16px; height: 16px; }
+  </style>
+</head>
+<body>
+  <h1>⚙ Image Grabber 設定</h1>
+
+  <div class="section">
+    <h2>対応サイト フィルタ</h2>
+    <label>許可するドメイン（1行1ドメイン）</label>
+    <p class="hint">空欄の場合は全サイトで動作します。サブドメインも自動的に許可されます。<br>例: example.com</p>
+    <textarea id="allowedDomains" placeholder="example.com&#10;another-site.jp"></textarea>
+  </div>
+
+  <div class="section">
+    <h2>画像サイズ フィルタ</h2>
+    <p class="hint">指定サイズ未満の画像（アイコン等）を除外します</p>
+    <div class="row">
+      <div class="field">
+        <label>最小幅 (px)</label>
+        <input type="number" id="minWidth" value="50" min="0" max="2000" />
+      </div>
+      <div class="field">
+        <label>最小高さ (px)</label>
+        <input type="number" id="minHeight" value="50" min="0" max="2000" />
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>メディアタイプ（デフォルト）</h2>
+    <p class="hint">抽出対象のデフォルト設定です。ポップアップ上で都度変更も可能です</p>
+    <div class="check-group">
+      <label class="check-label">
+        <input type="checkbox" id="inclImages" checked />
+        🖼 画像（img・picture・リンク）
+      </label>
+      <label class="check-label">
+        <input type="checkbox" id="inclVideos" checked />
+        🎬 動画（mp4・webm 等）
+      </label>
+      <label class="check-label">
+        <input type="checkbox" id="inclBg" />
+        🎨 背景画像（background-image）
+      </label>
+    </div>
+  </div>
+
+  <div class="save-wrap">
+    <button id="saveBtn">💾 保存</button>
+    <span id="saveStatus">保存しました ✓</span>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
