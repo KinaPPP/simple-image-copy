@@ -1,5 +1,5 @@
 /* ============================================================
-   Image Grabber & ZIP — Popup Styles  v1.5.4
+   シンプルイメージコピー — Popup Styles  v1.6.0
    ============================================================ */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -174,6 +174,27 @@ body.expanded {
   transition: background .12s;
 }
 .btn-sub:hover { background: #ddd; }
+
+/* ── 背景画像トグル（幅固定96px：「背景画像 +99」まで収まる） ── */
+.bg-btn {
+  width: 96px;
+  flex-shrink: 0;
+  padding: 4px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--rs);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all .12s;
+}
+.bg-btn:hover:not(:disabled) { background: #e0e0e0; color: var(--text); }
+.bg-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+.bg-btn.active:hover:not(:disabled) { background: var(--blue-h); color: #fff; }
+.bg-btn:disabled { opacity: .45; cursor: default; }
 
 /* ── セパレーター ── */
 .sep   { width: 1px; height: 24px; background: var(--border); flex-shrink: 0; }

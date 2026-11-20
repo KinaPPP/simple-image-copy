@@ -1,5 +1,5 @@
 // ============================================================
-// Image Grabber & ZIP — Popup Script  v1.5.1
+// シンプルイメージコピー — Popup Script  v1.6.0
 // ============================================================
 
 // ---- State ----
@@ -8,6 +8,7 @@ let extractedImages = [];     // フィルター後（グリッド表示対象�
 let selectedSet     = new Set();
 let selectedFormat  = 'jpg';
 let pageTitle       = '';
+let bgVisible       = false;  // 背景画像を一覧に出すか（ポップアップを開いている間だけ有効）
 
 // ---- DOM refs ----
 const extractBtn      = document.getElementById('extractBtn');
@@ -16,6 +17,7 @@ const compactExtract  = document.getElementById('compactExtract');
 const controlsRow     = document.getElementById('controlsRow');
 const selectAllBtn    = document.getElementById('selectAllBtn');
 const deselectAllBtn  = document.getElementById('deselectAllBtn');
+const bgToggleBtn     = document.getElementById('bgToggleBtn');
 const downloadZipBtn  = document.getElementById('downloadZipBtn');
 const statusEl        = document.getElementById('status');
 const statusRow       = document.getElementById('statusRow');
@@ -52,6 +54,12 @@ deselectAllBtn.addEventListener('click', () => {
   selectedSet.clear();
   updateAllCardStates();
   updateDownloadButton();
+});
+
+// ---- 背景画像トグル（再取得なし・手元のリストで出し入れ） ----
+bgToggleBtn.addEventListener('click', () => {
+  bgVisible = !bgVisible;
+  refreshList({ addBgToSelection: bgVisible });
 });
 
 // ---- 全選択（動画は除外） ----
@@ -114,6 +122,7 @@ async function runExtract(tab, settings) {
   emptyState.classList.add('hidden');
   selectAllBtn.classList.add('hidden');
   deselectAllBtn.classList.add('hidden');
+  bgToggleBtn.classList.add('hidden');
   formatGroup.classList.add('hidden');
   imageGrid.innerHTML = '';
   extractedImages = [];
@@ -156,6 +165,7 @@ async function runExtract(tab, settings) {
 
     selectAllBtn.classList.remove('hidden');
     deselectAllBtn.classList.remove('hidden');
+    bgToggleBtn.classList.remove('hidden');
     formatGroup.classList.remove('hidden');
 
   } catch (err) {
@@ -185,22 +195,53 @@ function resolveFilenameConflicts(images) {
 // カードレンダリング（トグルボタンなし）
 // ============================================================
 // ---- メディアタイプ フィルター適用 ----
+let mediaSettingsCache = {};
+
+// 抽出直後：設定を読み、背景画像トグルの初期状態を決めて一覧を作る
 function applyMediaFilter(mediaSettings) {
-  const filtered = allExtractedImages.filter(img => {
-    if (img.sourceType === 'video') return mediaSettings.inclVideos ?? true;
-    if (img.sourceType === 'bg')    return mediaSettings.inclBg    ?? false;
-    return mediaSettings.inclImages ?? true;
-  });
-
-  extractedImages = resolveFilenameConflicts(filtered);
+  mediaSettingsCache = mediaSettings;
+  bgVisible = mediaSettings.inclBg ?? false;   // 設定「常に含める」ならON状態で開始
   selectedSet.clear();
-  extractedImages.forEach(img => {
-    if (img.sourceType !== 'video') selectedSet.add(img.url);
-  });
+  refreshList({ addBgToSelection: true, initial: true });
+}
 
+// 手元の allExtractedImages から表示リストを作り直す（ページへの再アクセスなし）
+function refreshList({ addBgToSelection = false, initial = false } = {}) {
+  const ms = mediaSettingsCache;
+  const filtered = allExtractedImages.filter(img => {
+    if (img.sourceType === 'video') return ms.inclVideos ?? true;
+    if (img.sourceType === 'bg')    return bgVisible;
+    return ms.inclImages ?? true;
+  });
+  extractedImages = resolveFilenameConflicts(filtered);
+
+  if (initial) {
+    // 初回：動画以外をすべて選択
+    extractedImages.forEach(img => { if (img.sourceType !== 'video') selectedSet.add(img.url); });
+  } else {
+    // トグル時：他の画像の選択状態はそのまま、背景画像だけ出し入れ
+    const shownUrls = new Set(extractedImages.map(img => img.url));
+    for (const url of [...selectedSet]) if (!shownUrls.has(url)) selectedSet.delete(url);
+    if (addBgToSelection) {
+      extractedImages.forEach(img => { if (img.sourceType === 'bg') selectedSet.add(img.url); });
+    }
+  }
+
+  const scrollTop = imageGrid.scrollTop;
   renderImages(extractedImages);
+  updateAllCardStates();   // 選択状態をカードの見た目に反映
+  imageGrid.scrollTop = scrollTop;
+  updateBgToggleBtn();
   updateDownloadButton();
-  setStatus('success', `✅ ${allExtractedImages.length} 枚の画像を検出しました`);
+  setStatus('success', `✅ ${extractedImages.length} 枚の画像を検出しました`);
+}
+
+// 背景画像ボタンの表示（枚数・点灯状態）
+function updateBgToggleBtn() {
+  const bgCount = allExtractedImages.filter(img => img.sourceType === 'bg').length;
+  bgToggleBtn.textContent = `背景画像 +${Math.min(bgCount, 99)}`;
+  bgToggleBtn.disabled = bgCount === 0;
+  bgToggleBtn.classList.toggle('active', bgVisible && bgCount > 0);
 }
 
 function renderImages(images) {
