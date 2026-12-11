@@ -1,5 +1,5 @@
 // ============================================================
-// シンプルイメージコピー — Popup Script  v1.7.0
+// シンプルイメージコピー — Popup Script  v1.7.1
 // ============================================================
 
 // ---- State ----
@@ -96,6 +96,7 @@ downloadZipBtn.addEventListener('click', () => {
       if (!allowed) {
         blockedWarning.classList.remove('hidden');
         extractBtn.disabled = true;
+        extractBtnLarge.disabled = true;
         return;
       }
     }

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "シンプルイメージコピー",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "ページの画像を選んでまとめてダウンロード。1枚ずつ保存もできる画像収集 Chrome拡張／ Select and download images from any page as a ZIP. Also saves images one by one.",
   "icons": {
     "16": "icons/icon16.png",
