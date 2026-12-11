@@ -1,5 +1,5 @@
 // ============================================================
-// シンプルイメージコピー — Popup Script  v1.6.0
+// シンプルイメージコピー — Popup Script  v1.7.0
 // ============================================================
 
 // ---- State ----
@@ -9,6 +9,9 @@ let selectedSet     = new Set();
 let selectedFormat  = 'jpg';
 let pageTitle       = '';
 let bgVisible       = false;  // 背景画像を一覧に出すか（ポップアップを開いている間だけ有効）
+let excludeKeywords = [];     // 除外キーワード（設定ページと共通）
+let repeatSet       = new Set(); // 同じサイトの別ページでも見かけた画像URL
+let pageHost        = '';     // 抽出したページのホスト名
 
 // ---- DOM refs ----
 const extractBtn      = document.getElementById('extractBtn');
@@ -141,6 +144,12 @@ async function runExtract(tab, settings) {
     const rawImages = response?.images ?? [];
     allExtractedImages = rawImages;
 
+    // ---- 除外判定の準備（キーワード・別ページでの出現履歴） ----
+    const pageUrl = response?.pageUrl || tab.url || '';
+    try { pageHost = new URL(pageUrl).hostname; } catch { pageHost = ''; }
+    excludeKeywords = parseKeywords(settings.excludeKeywords);
+    repeatSet = await updateSeenMemory(pageUrl, rawImages, settings.autoExcludeRepeat);
+
     // ---- タイトル処理: サイト名部分を除去 ----
     const rawTitle = response?.pageTitle ?? tab.title ?? 'images';
     pageTitle = rawTitle
@@ -216,14 +225,18 @@ function refreshList({ addBgToSelection = false, initial = false } = {}) {
   extractedImages = resolveFilenameConflicts(filtered);
 
   if (initial) {
-    // 初回：動画以外をすべて選択
-    extractedImages.forEach(img => { if (img.sourceType !== 'video') selectedSet.add(img.url); });
+    // 初回：動画と除外対象以外をすべて選択
+    extractedImages.forEach(img => {
+      if (img.sourceType !== 'video' && !excludeReasonOf(img)) selectedSet.add(img.url);
+    });
   } else {
     // トグル時：他の画像の選択状態はそのまま、背景画像だけ出し入れ
     const shownUrls = new Set(extractedImages.map(img => img.url));
     for (const url of [...selectedSet]) if (!shownUrls.has(url)) selectedSet.delete(url);
     if (addBgToSelection) {
-      extractedImages.forEach(img => { if (img.sourceType === 'bg') selectedSet.add(img.url); });
+      extractedImages.forEach(img => {
+        if (img.sourceType === 'bg' && !excludeReasonOf(img)) selectedSet.add(img.url);
+      });
     }
   }
 
@@ -233,7 +246,8 @@ function refreshList({ addBgToSelection = false, initial = false } = {}) {
   imageGrid.scrollTop = scrollTop;
   updateBgToggleBtn();
   updateDownloadButton();
-  setStatus('success', `✅ ${extractedImages.length} 枚の画像を検出しました`);
+  const exCount = extractedImages.filter(img => excludeReasonOf(img)).length;
+  setStatus('success', `✅ ${extractedImages.length} 枚の画像を検出しました` + (exCount ? `（${exCount} 枚を除外）` : ''));
 }
 
 // 背景画像ボタンの表示（枚数・点灯状態）
@@ -291,6 +305,22 @@ function renderImages(images) {
     card.appendChild(check);
     card.appendChild(wrap);
     card.appendChild(body);
+
+    // 除外タグ（理由はマウスを乗せると表示）
+    const reason = excludeReasonOf(img);
+    if (reason) {
+      const tag = document.createElement('div');
+      tag.className = 'exclude-tag';
+      tag.textContent = '除外';
+      tag.title = reason;
+      card.appendChild(tag);
+    }
+
+    // 右クリック → 除外フィルタへ送るメニュー
+    card.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      openExcludeMenu(e, img);
+    });
 
     // カードクリックでトグル
     // ピルボタン（個別DL・画像/ファイル名境界に浮かぶ）
@@ -671,7 +701,7 @@ function chromeDL(options) {
 
 async function getSettings() {
   return new Promise(resolve => {
-    chrome.storage.sync.get(['allowedDomains', 'minWidth', 'minHeight', 'inclImages', 'inclVideos', 'inclBg'], data => {
+    chrome.storage.sync.get(['allowedDomains', 'minWidth', 'minHeight', 'inclImages', 'inclVideos', 'inclBg', 'excludeKeywords', 'autoExcludeRepeat'], data => {
       resolve({
         allowedDomains: data.allowedDomains || '',
         minWidth:       data.minWidth  ?? 50,
@@ -679,7 +709,172 @@ async function getSettings() {
         inclImages:     data.inclImages ?? true,
         inclVideos:     data.inclVideos ?? true,
         inclBg:         data.inclBg    ?? false,
+        excludeKeywords:   data.excludeKeywords || '',
+        autoExcludeRepeat: data.autoExcludeRepeat ?? true,
       });
     });
   });
 }
+
+
+// ============================================================
+// 除外フィルタ（v1.7.0）
+// ============================================================
+const SEEN_KEY      = 'seenImages';  // chrome.storage.local に保存
+const SEEN_PER_SITE = 1000;          // 1サイトあたり覚える画像数
+const SEEN_SITES    = 40;            // 覚えるサイト数
+
+function parseKeywords(text) {
+  return (text || '').split('\n').map(s => s.trim()).filter(Boolean);
+}
+
+// 除外理由（なければ空文字）
+function excludeReasonOf(img) {
+  const k = excludeKeywords.find(k => img.url.includes(k));
+  if (k) return `除外キーワード「${k}」に一致`;
+  if (repeatSet.has(img.url)) return '同じサイトの別ページでも表示された画像';
+  return '';
+}
+
+// 短いハッシュ（ページURLを短く保存するため）
+function shortHash(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+// 出現履歴を更新し、「別ページでも見た画像」のURL集合を返す
+async function updateSeenMemory(pageUrl, images, enabled) {
+  const repeat = new Set();
+  if (!enabled || !pageUrl) return repeat;
+  try {
+    const u       = new URL(pageUrl);
+    const host    = u.hostname;
+    const pageKey = shortHash(u.origin + u.pathname + u.search);
+    const store   = (await chrome.storage.local.get(SEEN_KEY))[SEEN_KEY] || {};
+    const site    = store[host] || {};
+
+    for (const img of images) {
+      const prev = site[img.url];
+      if (prev === undefined) {
+        site[img.url] = pageKey;          // 初めて見た
+      } else if (prev !== pageKey) {
+        repeat.add(img.url);              // 別のページで見たことがある
+        delete site[img.url];             // 最近見たものとして末尾へ
+        site[img.url] = '*';
+      }
+    }
+
+    // 古いものから削る
+    const keys = Object.keys(site);
+    if (keys.length > SEEN_PER_SITE) keys.slice(0, keys.length - SEEN_PER_SITE).forEach(k => delete site[k]);
+    delete store[host];
+    store[host] = site;                   // 最近使ったサイトを末尾へ
+    const hosts = Object.keys(store);
+    if (hosts.length > SEEN_SITES) hosts.slice(0, hosts.length - SEEN_SITES).forEach(h => delete store[h]);
+
+    await chrome.storage.local.set({ [SEEN_KEY]: store });
+  } catch { /* 記録に失敗しても抽出は続ける */ }
+  return repeat;
+}
+
+// ---- 右クリックメニュー ----
+const ctxMenu  = document.getElementById('ctxMenu');
+const toastEl  = document.getElementById('toast');
+const toastMsg = document.getElementById('toastMsg');
+const undoBtn  = document.getElementById('undoBtn');
+let lastUndo   = null;
+let toastTimer = null;
+
+function sameSite(a, b) {
+  return a === b || a.endsWith('.' + b) || b.endsWith('.' + a);
+}
+
+function openExcludeMenu(e, img) {
+  let u;
+  try { u = new URL(img.url); } catch { return; }
+  const path   = u.pathname;
+  const file   = decodeURIComponent(path.slice(path.lastIndexOf('/') + 1));
+  const folder = u.hostname + path.slice(0, path.lastIndexOf('/') + 1);
+  const ownSite = pageHost && sameSite(u.hostname, pageHost);
+  const hit = excludeKeywords.find(k => img.url.includes(k));
+
+  ctxMenu.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'ctx-head';
+  head.textContent = img.filename;
+  ctxMenu.appendChild(head);
+
+  const addItem = (label, keyText, onClick) => {
+    const it = document.createElement('div');
+    it.className = 'ctx-item' + (onClick ? '' : ' disabled');
+    const l = document.createElement('span'); l.textContent = label;
+    const k = document.createElement('span'); k.className = 'ctx-key'; k.textContent = keyText; k.title = keyText;
+    it.append(l, k);
+    if (onClick) it.addEventListener('click', () => { closeMenu(); onClick(); });
+    ctxMenu.appendChild(it);
+  };
+
+  addItem('このファイル名を除外', file ? '/' + file : '（ファイル名なし）',
+          file ? () => addKeyword('/' + file) : null);
+  addItem('このフォルダの画像を除外', folder, () => addKeyword(folder));
+  addItem('このドメインの画像を除外', ownSite ? 'このサイト自身' : u.hostname,
+          ownSite ? null : () => addKeyword(u.hostname));
+  if (hit) {
+    const sep = document.createElement('div'); sep.className = 'ctx-sep'; ctxMenu.appendChild(sep);
+    addItem('除外フィルタから外す', hit, () => removeKeyword(hit));
+  }
+
+  ctxMenu.classList.remove('hidden');
+  const w = ctxMenu.offsetWidth, h = ctxMenu.offsetHeight;
+  ctxMenu.style.left = Math.max(4, Math.min(e.clientX, window.innerWidth  - w - 6)) + 'px';
+  ctxMenu.style.top  = Math.max(4, Math.min(e.clientY, window.innerHeight - h - 6)) + 'px';
+}
+
+function closeMenu() { ctxMenu.classList.add('hidden'); }
+document.addEventListener('click', (e) => { if (!ctxMenu.contains(e.target)) closeMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+imageGrid.addEventListener('scroll', closeMenu);
+
+// 設定（chrome.storage.sync）の除外キーワードを保存
+function saveKeywords() {
+  return new Promise(resolve => chrome.storage.sync.set({ excludeKeywords: excludeKeywords.join('\n') }, resolve));
+}
+
+async function addKeyword(k) {
+  if (excludeKeywords.includes(k)) { showToast(`「${k}」はすでに除外フィルタにあります`, false); return; }
+  const prevKeywords = [...excludeKeywords];
+  const prevSelected = new Set(selectedSet);
+  excludeKeywords.push(k);
+  await saveKeywords();
+  // 新しく一致した画像のチェックを外す
+  let n = 0;
+  extractedImages.forEach(img => { if (img.url.includes(k)) { selectedSet.delete(img.url); n++; } });
+  refreshList();
+  lastUndo = async () => {
+    excludeKeywords = prevKeywords; await saveKeywords();
+    selectedSet = prevSelected; refreshList();
+  };
+  showToast(`「${k}」を除外フィルタに追加しました（${n} 枚）`, true);
+}
+
+async function removeKeyword(k) {
+  const prevKeywords = [...excludeKeywords];
+  excludeKeywords = excludeKeywords.filter(x => x !== k);
+  await saveKeywords();
+  refreshList();
+  lastUndo = async () => { excludeKeywords = prevKeywords; await saveKeywords(); refreshList(); };
+  showToast(`「${k}」を除外フィルタから外しました`, true);
+}
+
+function showToast(msg, canUndo) {
+  toastMsg.textContent = msg;
+  undoBtn.classList.toggle('hidden', !canUndo);
+  toastEl.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 5000);
+}
+undoBtn.addEventListener('click', async () => {
+  toastEl.classList.add('hidden');
+  if (lastUndo) { const f = lastUndo; lastUndo = null; await f(); }
+});

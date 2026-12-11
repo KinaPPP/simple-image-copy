@@ -1,5 +1,5 @@
 /* ============================================================
-   シンプルイメージコピー — Popup Styles  v1.6.0
+   シンプルイメージコピー — Popup Styles  v1.7.0
    ============================================================ */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -419,3 +419,89 @@ body.expanded {
 
 /* ── Utility ── */
 .hidden { display: none !important; }
+
+
+/* ============================================================
+   除外フィルタ（v1.7.0）
+   ============================================================ */
+.exclude-tag {
+  position: absolute;
+  top: 7px; right: 6px;
+  z-index: 4;
+  background: rgba(0,0,0,.6);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 9px;
+  cursor: help;
+}
+
+/* 右クリックメニュー（Windows風：左に項目、右に登録される文字） */
+.ctx-menu {
+  position: fixed;
+  z-index: 50;
+  min-width: 330px;
+  max-width: 460px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-h);
+  padding: 4px 0;
+  font-size: 12px;
+}
+.ctx-head {
+  padding: 4px 12px 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #eee;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ctx-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 12px;
+  cursor: pointer;
+  color: var(--text);
+}
+.ctx-item:hover { background: var(--blue); color: #fff; }
+.ctx-key {
+  color: var(--muted);
+  font-family: monospace;
+  font-size: 11px;
+  max-width: 200px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ctx-item:hover .ctx-key { color: #e8f0fb; }
+.ctx-item.disabled, .ctx-item.disabled:hover { color: #bbb; background: none; cursor: default; }
+.ctx-item.disabled .ctx-key { color: #ccc; }
+.ctx-sep { height: 1px; background: #eee; margin: 4px 0; }
+
+/* お知らせ */
+.toast {
+  position: fixed;
+  left: 12px; right: 12px; bottom: 12px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #333;
+  color: #fff;
+  font-size: 12px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.3);
+}
+#toastMsg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toast-undo {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: #9cc3f5;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}

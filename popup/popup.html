@@ -11,7 +11,7 @@
   <!-- Row 1: Header -->
   <div class="header">
     <img src="../icons/icon48.png" alt="" class="logo" />
-    <span class="title">シンプルイメージコピー <span class="ver">ver 1.6.0</span></span>
+    <span class="title">シンプルイメージコピー <span class="ver">ver 1.7.0</span></span>
     <span id="pageTitle" class="page-badge hidden"></span>
     <button id="optionsBtn" class="icon-btn" title="設定">⚙</button>
   </div>
@@ -63,6 +63,15 @@
     <span class="empty-icon">🖼</span>
     <p>画像が見つかりませんでした</p>
     <p class="empty-hint">ページが完全に読み込まれているか確認してください</p>
+  </div>
+
+  <!-- 右クリックメニュー（除外フィルタへ送る） -->
+  <div id="ctxMenu" class="ctx-menu hidden"></div>
+
+  <!-- お知らせ（元に戻す付き） -->
+  <div id="toast" class="toast hidden">
+    <span id="toastMsg"></span>
+    <button id="undoBtn" class="toast-undo">元に戻す</button>
   </div>
 
   <!-- Progress overlay -->
